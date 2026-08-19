@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anteraja — Background Task Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #21262d;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+      --purple: #bc8cff;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Nav ── */
+    nav {
+      background: rgba(22, 27, 34, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+      padding: 0 2rem;
+      display: flex; align-items: center; gap: 1rem;
+      height: 60px;
+    }
+    .nav-logo {
+      font-size: 1.1rem; font-weight: 700;
+      background: linear-gradient(135deg, #58a6ff, #bc8cff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-badge {
+      font-size: 0.7rem; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 20px;
+      padding: 2px 10px; color: var(--text-muted);
+    }
+    .live-dot {
+      margin-left: auto; display: flex; align-items: center; gap: 6px;
+      font-size: 0.78rem; color: var(--green);
+    }
+    .live-dot::before {
+      content: '';
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: 0.3; }
+    }
+
+    /* ── Layout ── */
+    main { max-width: 1280px; margin: 0 auto; padding: 2rem; }
+
+    h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.25rem; }
+    .subtitle { color: var(--text-muted); font-size: 0.875rem; margin-bottom: 2rem; }
+
+    /* ── Stat cards ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1rem; margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .stat-label {
+      font-size: 0.75rem; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 0.5rem;
+    }
+    .stat-value { font-size: 2rem; font-weight: 700; line-height: 1; }
+    .stat-card.total   .stat-value { color: var(--accent); }
+    .stat-card.pending .stat-value { color: var(--yellow); }
+    .stat-card.processing .stat-value { color: var(--purple); }
+    .stat-card.success .stat-value { color: var(--green); }
+    .stat-card.failed  .stat-value { color: var(--red); }
+
+    /* ── Table ── */
+    .table-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .table-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-title { font-weight: 600; font-size: 0.95rem; }
+    .refresh-btn {
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 5px 14px;
+      font-size: 0.8rem; cursor: pointer; font-family: inherit;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .refresh-btn:hover { background: var(--border); border-color: var(--accent); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    thead th {
+      text-align: left; padding: 0.75rem 1rem;
+      background: var(--surface-2); color: var(--text-muted);
+      font-weight: 500; font-size: 0.75rem; text-transform: uppercase;
+      letter-spacing: 0.05em; border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(88, 166, 255, 0.04); }
+    td { padding: 0.85rem 1rem; vertical-align: middle; }
+
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+    .amount { font-weight: 600; color: var(--text); }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block; padding: 2px 10px; border-radius: 20px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.03em;
+    }
+    .badge-pending    { background: rgba(210, 153, 34, 0.15); color: var(--yellow); border: 1px solid rgba(210,153,34,0.3); }
+    .badge-processing { background: rgba(188, 140, 255, 0.15); color: var(--purple); border: 1px solid rgba(188,140,255,0.3); }
+    .badge-success    { background: rgba(63, 185, 80, 0.15);  color: var(--green);  border: 1px solid rgba(63,185,80,0.3); }
+    .badge-failed     { background: rgba(248, 81, 73, 0.15);  color: var(--red);    border: 1px solid rgba(248,81,73,0.3); }
+
+    .empty { text-align: center; padding: 3rem; color: var(--text-muted); }
+    .empty-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center; margin-top: 3rem; padding: 1.5rem;
+      color: var(--text-muted); font-size: 0.78rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">⚡ Anteraja Wallet</span>
+  <span class="nav-badge">Background Queue Monitor</span>
+  <span class="live-dot" id="live-label">Live</span>
+</nav>
+
+<main>
+  <h1>Transfer Queue Dashboard</h1>
+  <p class="subtitle">Real-time monitoring of all background transfer tasks. Auto-refreshes every 3 seconds.</p>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card total">
+      <div class="stat-label">Total Tasks</div>
+      <div class="stat-value" id="stat-total">{{ total }}</div>
+    </div>
+    <div class="stat-card pending">
+      <div class="stat-label">Pending</div>
+      <div class="stat-value" id="stat-pending">{{ pending }}</div>
+    </div>
+    <div class="stat-card processing">
+      <div class="stat-label">Processing</div>
+      <div class="stat-value" id="stat-processing">{{ processing }}</div>
+    </div>
+    <div class="stat-card success">
+      <div class="stat-label">Success</div>
+      <div class="stat-value" id="stat-success">{{ success }}</div>
+    </div>
+    <div class="stat-card failed">
+      <div class="stat-label">Failed</div>
+      <div class="stat-value" id="stat-failed">{{ failed }}</div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrapper">
+    <div class="table-header">
+      <span class="table-title">Recent Transfer Tasks (last 20)</span>
+      <button class="refresh-btn" onclick="fetchStats()">↺ Refresh</button>
+    </div>
+    <div id="table-container">
+      {% if tasks %}
+      <table>
+        <thead>
+          <tr>
+            <th>Transfer ID</th>
+            <th>Sender</th>
+            <th>Receiver</th>
+            <th>Amount</th>
+            <th>Remarks</th>
+            <th>Status</th>
+            <th>Error</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody id="task-tbody">
+          {% for task in tasks %}
+          <tr>
+            <td class="mono">{{ task.transfer_id }}</td>
+            <td>{{ task.sender }}</td>
+            <td>{{ task.receiver }}</td>
+            <td class="amount">Rp {{ "{:,.0f}".format(task.amount) }}</td>
+            <td>{{ task.remarks }}</td>
+            <td>
+              <span class="badge badge-{{ task.status | lower }}">{{ task.status }}</span>
+            </td>
+            <td class="mono" style="color: var(--red); font-size:0.72rem;">{{ task.error }}</td>
+            <td class="mono" style="color: var(--text-muted);">{{ task.created_date }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty">
+        <div class="empty-icon">📭</div>
+        <p>No transfer tasks yet. Send a transfer to see it appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</main>
+
+<footer>
+  Anteraja Wallet API &mdash; Maxy Academy FullStack Assessment &mdash; Built with FastAPI + SQLAlchemy
+</footer>
+
+<script>
+  function statusBadge(status) {
+    const s = status.toLowerCase();
+    return `<span class="badge badge-${s}">${status}</span>`;
+  }
+
+  function fetchStats() {
+    fetch('/api/dashboard/stats')
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('stat-total').textContent      = data.total;
+        document.getElementById('stat-pending').textContent    = data.pending;
+        document.getElementById('stat-processing').textContent = data.processing;
+        document.getElementById('stat-success').textContent    = data.success;
+        document.getElementById('stat-failed').textContent     = data.failed;
+
+        const tbody = document.getElementById('task-tbody');
+        const container = document.getElementById('table-container');
+
+        if (data.tasks.length === 0) {
+          container.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><p>No transfer tasks yet.</p></div>`;
+          return;
+        }
+
+        if (!tbody) {
+          container.innerHTML = `<table>
+            <thead><tr>
+              <th>Transfer ID</th><th>Sender</th><th>Receiver</th>
+              <th>Amount</th><th>Remarks</th><th>Status</th><th>Error</th><th>Created</th>
+            </tr></thead>
+            <tbody id="task-tbody"></tbody></table>`;
+        }
+
+        const rows = data.tasks.map(t => `
+          <tr>
+            <td class="mono">${t.transfer_id}</td>
+            <td>${t.sender}</td>
+            <td>${t.receiver}</td>
+            <td class="amount">Rp ${Number(t.amount).toLocaleString('id-ID')}</td>
+            <td>${t.remarks}</td>
+            <td>${statusBadge(t.status)}</td>
+            <td class="mono" style="color:var(--red);font-size:.72rem">${t.error}</td>
+            <td class="mono" style="color:var(--text-muted)">${t.created_date}</td>
+          </tr>`).join('');
+
+        document.getElementById('task-tbody').innerHTML = rows;
+      })
+      .catch(() => {
+        document.getElementById('live-label').textContent = 'Offline';
+        document.getElementById('live-label').style.color = 'var(--red)';
+      });
+  }
+
+  // Auto-refresh every 3 seconds
+  setInterval(fetchStats, 3000);
+</script>
+</body>
+</html>
